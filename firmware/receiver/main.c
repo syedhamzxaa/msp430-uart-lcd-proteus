@@ -1,50 +1,31 @@
 #include <msp430.h>
+#include "uart.h"
 #include "lcd.h"
 
-void UART_init(void) {
-    UCA0CTL1 |= UCSWRST;
-    UCA0CTL1 |= UCSSEL_2;
-    UCA0BR0 = 185;
-    UCA0BR1 = 0;
-    UCA0MCTL = UCBRS_2;
-    P3SEL |= BIT4 + BIT5;
-    UCA0CTL1 &= ~UCSWRST;
-}
+int main(void)
+{
 
-char UART_receiveChar(void) {
-    while (!(IFG2 & UCA0RXIFG));
-    return UCA0RXBUF;
-}
-
-void main(void) {
     WDTCTL = WDTPW | WDTHOLD;
 
-    BCSCTL1 = 0x8F;
-    DCOCTL  = 0xFF;
+    BCSCTL1 = CALBC1_1MHZ;
+    DCOCTL  = CALDCO_1MHZ;
 
+    UART_Init();
     LCD_init();
-    UART_init();
-
-    P4DIR |= BIT0;
-
-    LCD_set_cursor(0, 0);
+    LCD_clear();
     LCD_write_string("Waiting...");
+	 __delay_cycles(50000);
 
-    char buffer[17];
-    unsigned char index_ = 0;
+	char rxBuffer[20];      
 
-    while (1) {
-        char c = UART_receiveChar();
-        P4OUT ^= BIT0;
+	while (1)
+	{
+		UART_ReceiveString(rxBuffer, sizeof(rxBuffer));
 
-        if (c == '\0') {
-            buffer[index_] = '\0';
-            LCD_clear();
-            LCD_set_cursor(0, 0);
-            LCD_write_string(buffer);
-            index_ = 0;
-        } else if (index_ < 16) {
-            buffer[index_++] = c;
-        }
-    }
+		//LCD_clear();
+		LCD_set_cursor(0,0);
+		LCD_write_string(rxBuffer);
+
+		__delay_cycles(50000);
+	}
 }
